@@ -18,7 +18,7 @@ Status key: **Works** (built, and exercised by a test or a browser run), **Parti
 | Feature | Status | Notes |
 |---|---|---|
 | Grand Prix, sprint, practice, Q1–Q3 qualifying, time trial with ghost | Works | |
-| 22-car computer field with driver ratings, passing, mistakes | Works | Some contact still happens, mostly early in a race. |
+| 22-car computer field with driver ratings, passing, mistakes | Partial | Too much side-by-side contact in corners. In the 90-race stress run about 1 car in 9 (214 of 1,980 starts) failed to finish: 115 accident damage, 82 stranded. |
 | Flags, virtual safety car, safety car, red flag restart | Partial | No unlapping procedure or safety car restart rules. |
 | Penalties: jump start, track limits, collisions, pit speed, one-compound | Partial | No unsafe release, impeding or stewards' review. |
 | Pit stops with per-operation timing and errors | Partial | The car drives itself through the pit lane. No crew animation. |
@@ -55,10 +55,11 @@ Portal SDK integration (Poki, CrazyGames), localisation, offline install, screen
 This version was written without third-party libraries other than the TypeScript compiler and the esbuild bundler: a custom WebGL 2 renderer instead of Three.js, `node:test` instead of Vitest, a small WebSocket endpoint instead of Colyseus, and custom physics and collision instead of Rapier. The simulation runs on the browser's main thread rather than in a Web Worker. Code is organised as folders under `src`, not separate packages.
 
 ## Verification
-- Automated: physics acceptance checks on a reference car (static loads, downforce, top speed, braking, two skidpads, combined slip, anti-roll balance, slope hold, save/load), every circuit lapped by the computer driver, full races, qualifying knockout, pit stops, determinism within one runtime, career seasons, and a two-client server session with rejoin.
-- Browser: menus, races, all cameras, replay, telemetry, career, editor, two-player room and a phone-sized viewport were run in headless Chromium with no page errors.
+- Automated: physics acceptance checks on a reference car (static loads, downforce, top speed, braking, two skidpads, combined slip, anti-roll balance, slope hold, save/load), every circuit lapped by the computer driver, full races, qualifying knockout, pit stops, determinism within one runtime, career seasons, cost cap and debt handling, rejection of damaged save files, escaping gravel in reverse, the computer driver getting round stopped cars, and a two-client server session with rejoin.
+- Keyboard: a scripted driver using only on/off keys laps all 10 circuits with the casual and advanced presets. The professional preset (manual gears, no assists) has not been driven this way.
+- Stress: 90 full computer-only races across every circuit, three weather types and three strengths all finished with no invalid values.
+- Browser: menus, races, all cameras, replay, telemetry, career, editor, saves, a simulated gamepad, two-player room and a phone-sized viewport were run in headless Chromium with no page errors.
 - **Not verified:** frame rate on real graphics hardware (the headless run used software rendering), Firefox, Safari, real phones, physical gamepads, audible sound quality, identical results across different JavaScript engines, and how the handling feels to a human driver.
-- `typecheck` does not cover `src/server` or `test`.
 - No lock file is committed; the first `npm install` creates one.
 
 ## Rules data

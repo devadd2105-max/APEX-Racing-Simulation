@@ -44,7 +44,7 @@ export class Game {
       button('II', () => this.togglePause(), 'pausebtn'));
     host.replaceChildren(this.root);
     document.body.classList.add('driving');
-    controls.actions.length = 0;
+    controls.reset();
     audio.start();
     this.raf = requestAnimationFrame(this.loop);
   }
@@ -60,7 +60,9 @@ export class Game {
     };
     const tap = (label: string, fn: () => void, cls: string) => h('button', { class: `touch ${cls}`, type: 'button', onclick: fn }, label);
     return h('div', { class: coarse ? 'touchlayer' : 'touchlayer hidden' }, pad('◀', 'left', 'tl'), pad('▶', 'right', 'tr'), pad('BRAKE', 'brake', 'tb'), pad('GO', 'throttle', 'tg'), pad('BOOST', 'boost', 'tx'),
-      tap('BOX', () => this.controls.actions.push('pit'), 'tp'), tap('CAM', () => this.controls.actions.push('camera'), 'tc'));
+      tap('BOX', () => this.controls.actions.push('pit'), 'tp'), tap('CAM', () => this.controls.actions.push('camera'), 'tc'),
+      tap('REV', () => this.controls.requestShift(this.session.frame().cars[this.session.me]?.gear === -1 ? 1 : -1), 'tv'),
+      tap('RECOVER', () => this.controls.actions.push('reset'), 'tq'));
   }
 
   stop() {
@@ -326,7 +328,7 @@ export class Game {
       ...(local && local.race.isRace && local.race.phase === 'running' ? [button('Simulate to the flag', () => { local.race.finishNow(); this.close(); this.results(); })] : []),
       ...(this.opts.onRestart ? [button('Restart', () => this.opts.onRestart!())] : []),
       button('Quit to menu', () => this.opts.onQuit(false)),
-      h('p', { class: 'hint' }, 'Arrows drive · B box · V tyre choice · M energy mode · Space boost · F straight mode · C camera · R recover · F3 data'));
+      h('p', { class: 'hint' }, 'Arrows drive · B box · V tyre choice · M energy mode · Space boost · F straight mode · C camera · R recover · F3 data · Q at a standstill: reverse, E: forward again'));
   }
   private telemetry(back: () => void) {
     const canvas = h('canvas', { class: 'chart' });

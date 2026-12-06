@@ -6,7 +6,7 @@ import { idleInput, steerLock, type DriverInput, type Vehicle } from './vehicle.
 
 export type Difficulty = 'rookie' | 'amateur' | 'pro' | 'elite';
 export const DIFFICULTY: Record<Difficulty, number> = { rookie: 0.78, amateur: 0.86, pro: 0.93, elite: 0.99 };
-export interface Other { s: number; d: number; speed: number; lapped: boolean; lapping: boolean; }
+export interface Other { s: number; d: number; speed: number; lapped: boolean; lapping: boolean; stopped?: boolean; }
 
 /** Target speed for every track node given the grip this car expects. */
 export function speedProfile(track: Track, v: Vehicle, grip: number): Float32Array {
@@ -68,9 +68,13 @@ export class AiDriver {
     const r = this.driver.ratings;
     for (const o of others) {
       const gap = loopDiff(o.s, s, track.length), side = o.d - d;
-      if (Math.abs(gap) < 7 && Math.abs(side) < 3.6) {
+      if (o.stopped && gap > -2 && gap < 20 + speed * 1.4 && Math.abs(o.d - node.line - this.offset) < 4) {
+        // A stationary car is an obstacle to drive round, never one to queue behind.
+        want = clamp(o.d + (o.d > 0 ? -3.8 : 3.8) - node.line, -9, 9);
+        if (gap < 12 + speed * 0.8 && Math.abs(side) < 2.4) follow = Math.min(follow, 9);
+      } else if (Math.abs(gap) < 8 && Math.abs(side) < 4.2) {
         // Alongside: leave a car's width and take a touch of speed off.
-        if (side > 0) maxLat = Math.min(maxLat, o.d - 2.8); else minLat = Math.max(minLat, o.d + 2.8);
+        if (side > 0) maxLat = Math.min(maxLat, o.d - 3.2); else minLat = Math.max(minLat, o.d + 3.2);
         if (gap > 0 && Math.abs(side) < 2.2) follow = Math.min(follow, o.speed - 1);
       } else if (gap > 0 && gap < 8 + speed * 0.55 && Math.abs(side) < 2.6) {
         const closing = speed - o.speed;
@@ -116,13 +120,17 @@ export class AiDriver {
 
     // Recovery from a spin or a wall.
     if (speed < 2 && input.throttle > 0.2) this.stuck += 1 / 60; else this.stuck = Math.max(0, this.stuck - 1 / 120);
-    if (this.stuck > 2) { this.reversing = 1.6; this.stuck = 0; }
+    if (this.stuck > 1.5) { this.reversing = 3.2; this.stuck = 0; }
     if (this.reversing > 0) {
       this.reversing -= 1 / 60;
       const along = f[0] * v.centre.tx + f[2] * v.centre.tz;
-      if (along < 0.9) { input.throttle = 0.5; input.brake = 0; input.steer = -input.steer; input.shift = v.gear === -1 ? 0 : -1; }
+      if (along < 0.9) {
+        input.steer = -input.steer;
+        // Stop first: reverse can only be selected at a standstill.
+        if (v.gear === -1) { input.throttle = 0.5; input.brake = 0; } else { input.throttle = 0; input.brake = 1; input.shift = -1; }
+      }
     }
-    if (this.reversing <= 0 && v.gear === -1) { input.throttle = 0; input.brake = 1; }
+    if (this.reversing <= 0 && v.gear === -1) { input.throttle = 0; input.brake = 1; input.shift = 1; }
     return input;
   }
 }

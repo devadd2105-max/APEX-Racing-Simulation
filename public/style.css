@@ -63,11 +63,11 @@ canvas.editor,canvas.chart{width:100%;height:auto;border:1px solid #3a3e47;touch
 .replaybar{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);display:flex;gap:6px;align-items:center;width:min(720px,96vw);background:rgba(16,17,20,.9);padding:8px;z-index:2}.replaybar input{flex:1}
 .hud:has(.replaybar) .dash,.hud:has(.replaybar) .carstate{display:none}
 .touch{position:absolute;pointer-events:auto;touch-action:none;user-select:none;background:rgba(36,39,45,.7);text-align:center;min-width:62px;min-height:54px;font-size:15px}
-.tl{left:12px;bottom:24px;width:76px;height:76px}.tr{left:100px;bottom:24px;width:76px;height:76px}.tg{right:12px;bottom:24px;width:84px;height:96px}.tb{right:106px;bottom:24px;width:84px;height:76px}.tx{right:12px;bottom:132px}.tp{right:106px;bottom:112px}.tc{right:12px;top:200px}
+.tl{left:12px;bottom:24px;width:76px;height:76px}.tr{left:100px;bottom:24px;width:76px;height:76px}.tg{right:12px;bottom:24px;width:84px;height:96px}.tb{right:106px;bottom:24px;width:84px;height:76px}.tx{right:12px;bottom:132px}.tp{right:106px;bottom:112px}.tc{right:12px;top:200px}.tv{left:12px;bottom:112px}.tq{left:100px;bottom:112px}
 @media (pointer:coarse){
   .tower{display:none}.panel{padding:5px 7px}.timing{width:150px;zoom:calc(var(--hud)*.85)}
   .minimap{width:110px;height:110px}.pausebtn{right:128px}
-  .carstate{top:128px;bottom:auto;right:88px;width:120px;zoom:calc(var(--hud)*.8)}.carstate .row{display:none}
+  .carstate{top:128px;bottom:auto;right:104px;width:112px;zoom:calc(var(--hud)*.8)}.carstate .row{display:none}
   .dash{width:220px;bottom:4px}.leds i{width:13px}.gear{font-size:40px}
   .tc{top:128px;right:8px}.tx{bottom:128px;right:8px}.tp{bottom:108px;right:100px}
 }

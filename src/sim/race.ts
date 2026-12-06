@@ -169,7 +169,7 @@ export class Race {
         const gap = loopDiff(o.v.centre.s, c.v.centre.s, L);
         if (gap > 90 || gap < -25) continue;
         const raceGap = o.dist - c.dist;
-        others.push({ s: o.v.centre.s, d: o.v.centre.d, speed: o.v.speed, lapped: this.isRace && raceGap < -L * 0.6, lapping: this.isRace && raceGap > L * 0.6 });
+        others.push({ s: o.v.centre.s, d: o.v.centre.d, speed: o.v.speed, lapped: this.isRace && raceGap < -L * 0.6, lapping: this.isRace && raceGap > L * 0.6, stopped: o.v.speed < 4 && (!!o.retired || o.slowFor > 2) });
       }
       let limit = 200;
       if (this.control === 'red') limit = 18;
@@ -393,7 +393,7 @@ export class Race {
           a.contactCooldown = b.contactCooldown = 2;
           this.emit('contact', `Contact between ${a.entry.driver.name} and ${b.entry.driver.name}`, a.index);
           const attacker = ka > 0 && kb <= 0 ? a : kb > 0 && ka <= 0 ? b : null;
-          if (attacker && closing > 9 && this.phase === 'running' && this.isRace) this.penalise(attacker, 5, 'causing a collision');
+          if (attacker && closing > 11 && this.phase === 'running' && this.isRace) this.penalise(attacker, 5, 'causing a collision');
         }
       }
     }

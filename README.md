@@ -17,7 +17,7 @@ npm start       # builds, then serves the game and multiplayer on http://localho
 
 ```bash
 npm test            # physics, race, career and server tests
-npm run typecheck   # browser, simulation and career code
+npm run typecheck   # all source and tests
 ```
 
 ## Controls
@@ -32,6 +32,7 @@ npm run typecheck   # browser, simulation and career code
 | Request pit stop / choose tyres | B / V | X |
 | Camera | C | Y |
 | Recover to track | R | |
+| Reverse (stationary) / forward again | Q / E | Left / right bumper |
 | Pause | Esc | Start |
 | Physics readout | F3 | |
 

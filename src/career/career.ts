@@ -60,9 +60,14 @@ export function newCareer(mode: CareerMode, teamId: string, driverId: string, se
 export const managesTeam = (c: CareerState) => c.mode === 'team' || c.mode === 'full';
 export const isSprintRound = (c: CareerState) => SPRINT_ROUNDS.includes(c.round);
 const news = (c: CareerState, text: string) => { c.news.unshift(text); c.news.length = Math.min(c.news.length, 30); };
-const spend = (c: CareerState, cost: number, capped: boolean): string | null => {
+const sum = (levels: Record<string, number>) => Object.values(levels).reduce((a, b) => a + b, 0);
+/** Staff and facility running costs for one round. */
+export const operatingCost = (c: CareerState) => 9 + sum(c.staff) * 0.35 + sum(c.facilities) * 0.25;
+/** `extraRunning` is what the purchase adds to every later round's running costs; running costs count against the cap. */
+const spend = (c: CareerState, cost: number, capped: boolean, extraRunning = 0): string | null => {
   if (c.money < cost) return 'Not enough money.';
-  if (capped && c.capSpend + cost > COST_CAP) return 'That would break the cost cap.';
+  const left = c.seasonOver ? 0 : c.calendar.length - c.round;
+  if (c.capSpend + (capped ? cost : 0) + (operatingCost(c) + extraRunning) * left > COST_CAP) return 'That would break the cost cap.';
   c.money -= cost; if (capped) c.capSpend += cost;
   return null;
 };
@@ -80,7 +85,7 @@ export const facilityCost = (level: number) => 8 + level * 7;
 export function upgradeFacility(c: CareerState, f: Facility): string | null {
   if (!managesTeam(c)) return 'Only a team principal can invest in facilities.';
   if (c.facilities[f] >= 5) return 'Already at the highest level.';
-  const err = spend(c, facilityCost(c.facilities[f]), false);
+  const err = spend(c, facilityCost(c.facilities[f]), false, 0.25);
   if (!err) c.facilities[f]++;
   return err;
 }
@@ -88,7 +93,7 @@ export const staffCost = (level: number) => 3 + level * 3;
 export function hireStaff(c: CareerState, role: StaffRole): string | null {
   if (!managesTeam(c)) return 'Only a team principal can hire staff.';
   if (c.staff[role] >= 5) return 'Already the best available.';
-  const err = spend(c, staffCost(c.staff[role]), true);
+  const err = spend(c, staffCost(c.staff[role]), true, 0.35);
   if (!err) c.staff[role]++;
   return err;
 }
@@ -165,9 +170,10 @@ export function applyRound(c: CareerState, results: ResultRow[]) {
     const team = TEAMS.find((t) => t.id === c.teamId)!;
     const prize = results.filter((r) => r.team === c.teamId && r.status === 'OK').reduce((s, r) => s + (POINTS[r.position - 1] ?? 0) * 0.25, 0);
     const sponsors = (team.budget / 10) * (0.7 + c.reputation / 160);
-    const operating = 9 + Object.values(c.staff).reduce((a, b) => a + b, 0) * 0.35 + Object.values(c.facilities).reduce((a, b) => a + b, 0) * 0.25;
+    const operating = operatingCost(c);
     c.money += prize + sponsors - operating; c.capSpend += operating;
     news(c, `Finance: sponsors $${sponsors.toFixed(1)}M, prize $${prize.toFixed(1)}M, running costs $${operating.toFixed(1)}M.`);
+    if (c.money < 0) cutCosts(c);
     for (const p of c.projects) p.roundsLeft--;
     for (const p of c.projects.filter((x) => x.roundsLeft <= 0)) {
       const fac = c.facilities[PARTS[p.part].facility];
@@ -189,6 +195,14 @@ export function applyRound(c: CareerState, results: ResultRow[]) {
   }
   c.round++; c.sprintDone = false;
   if (c.round >= c.calendar.length) finishSeason(c);
+}
+
+/** A team in debt loses a level of staff, or of facilities once the staff are already at the minimum. */
+function cutCosts(c: CareerState) {
+  const top = <K extends string>(levels: Record<K, number>) => (Object.keys(levels) as K[]).sort((a, b) => levels[b] - levels[a])[0];
+  const role = top(c.staff), facility = top(c.facilities);
+  if (c.staff[role] > 1) { c.staff[role]--; news(c, `The team is in debt: ${STAFF_NAMES[role].toLowerCase()} budget cut.`); }
+  else if (c.facilities[facility] > 1) { c.facilities[facility]--; news(c, `The team is in debt: ${FACILITY_NAMES[facility].toLowerCase()} scaled back.`); }
 }
 
 function finishSeason(c: CareerState) {

@@ -5,7 +5,7 @@ import { Game } from './game.ts';
 import { LocalSession, NetSession } from './session.ts';
 import { Controls } from './input.ts';
 import { Audio } from './audio.ts';
-import { load, save, setupFor, PRESETS, defaultSettings, type Preset, type SaveData } from './store.ts';
+import { load, save, setupFor, PRESETS, defaultSettings, type Preset, type SaveData, parseSave } from './store.ts';
 import { TEAMS, allEntrants, teamById } from '../sim/teams.ts';
 import { TRACKS, Track, getTrack, registerTrack, type TrackDef } from '../sim/tracks.ts';
 import { SETUP_LIMITS, buildCar, defaultSetup, type Setup } from '../sim/car.ts';
@@ -146,11 +146,9 @@ export class App {
       this.game?.stop();
       this.root.replaceChildren();
       this.game = new Game(this.renderer, session, this.controls, this.audio, this.data.settings, this.root, {
-        onRestart: () => { this.game?.stop(); this.game = null; this.drive(cfg, done); },
+        onRestart: () => { this.keepRecord(session, cfg.trackId); this.game?.stop(); this.game = null; this.drive(cfg, done); },
         onQuit: (finished) => {
-          const best = session.car.bestLap, key = cfg.trackId;
-          if (Number.isFinite(best) && (!this.data.records[key] || best < this.data.records[key])) this.data.records[key] = best;
-          this.persist();
+          this.keepRecord(session, cfg.trackId);
           this.game?.stop(); this.game = null;
           done(finished ? session : null);
         },
@@ -158,6 +156,12 @@ export class App {
       if (cfg.session === 'timetrial') this.game.say('Set a clean lap to create your ghost car.', 'radio', 6);
       else if (cfg.session === 'qualifying') this.game.say('Three timed segments. Your first line crossing starts the clock.', 'radio', 6);
     }
+  }
+
+  private keepRecord(session: LocalSession, track: string) {
+    const best = session.car.bestLap;
+    if (Number.isFinite(best) && (!this.data.records[track] || best < this.data.records[track])) this.data.records[track] = best;
+    this.persist();
   }
 
   private careerScreen(body: HTMLElement) {
@@ -281,7 +285,12 @@ export class App {
       toggle('Reduce camera motion', s.reducedShake, (v) => (s.reducedShake = v))));
     body.append(this.card('Keyboard',
       h('div', { class: 'keys' }, Object.entries(s.keys).map(([action, code]) => {
-        const b = button(`${action}: ${code.replace(/^(Key|Arrow)/, '')}`, () => { b.textContent = `${action}: press a key…`; this.controls.capture = (c) => { s.keys[action] = c; this.persist(); this.show('settings'); }; });
+        const b = button(`${action}: ${code.replace(/^(Key|Arrow)/, '')}`, () => { b.textContent = `${action}: press a key…`; this.controls.capture = (c) => {
+          // A key can only do one thing: whatever used it takes this action's old key.
+          const other = Object.keys(s.keys).find((a) => a !== action && s.keys[a] === c);
+          if (other) s.keys[other] = s.keys[action];
+          s.keys[action] = c; this.persist(); this.show('settings');
+        }; });
         return b;
       })),
       h('h3', {}, 'Gamepad'),
@@ -294,7 +303,7 @@ export class App {
         try {
           const parsed = JSON.parse(area.value);
           if (!parsed.settings) throw new Error('not a save');
-          localStorage.setItem('apexgp.v1', JSON.stringify(parsed));
+          save(parseSave(parsed));
           location.reload();
         } catch { area.value = 'That is not a valid save file.'; }
       }))));

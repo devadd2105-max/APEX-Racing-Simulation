@@ -49,15 +49,13 @@ export class Controls {
     const out = idleInput();
     out.steer = this.steer; out.throttle = this.throttle; out.brake = this.brake;
     out.boost = has('boost') || t.boost; out.straight = has('aero'); out.clutch = has('clutch') ? 1 : 0; out.deploy = this.deploy;
-    // Automatic gearbox: holding brake at a standstill asks for reverse.
-    if (!manualGears && this.brake > 0.9 && this.throttle < 0.05) out.shift = -1;
     const pad = typeof navigator.getGamepads === 'function' ? [...navigator.getGamepads()].find((p) => p?.connected) : null;
     if (pad) {
       const cfg = this.settings.pad, axis = pad.axes[cfg.steerAxis] ?? 0;
       const value = (i: number) => pad.buttons[i]?.value ?? 0;
       const steer = Math.abs(axis) < cfg.deadzone ? 0 : (Math.sign(axis) * (Math.abs(axis) - cfg.deadzone)) / (1 - cfg.deadzone);
       if (steer || value(cfg.throttle) > 0.05 || value(cfg.brake) > 0.05) this.source = 'gamepad';
-      if (this.source === 'gamepad') { out.steer = steer * Math.abs(steer) * 0.4 + steer * 0.6; out.throttle = value(cfg.throttle); out.brake = value(cfg.brake); if (!manualGears && out.brake > 0.9 && out.throttle < 0.05) out.shift = -1; }
+      if (this.source === 'gamepad') { out.steer = steer * Math.abs(steer) * 0.4 + steer * 0.6; out.throttle = value(cfg.throttle); out.brake = value(cfg.brake); }
       const edge = (i: number) => !!pad.buttons[i]?.pressed && !this.padPrev[i];
       if (edge(5)) this.shift = 1;
       if (edge(4)) this.shift = -1;
@@ -68,8 +66,16 @@ export class Controls {
       out.boost = out.boost || !!pad.buttons[0]?.pressed;
       this.padPrev = pad.buttons.map((b) => b.pressed);
     }
-    if (manualGears || this.shift !== 0) out.shift = this.shift || (manualGears ? 0 : out.shift);
+    // Gear requests: manual shifting, or choosing reverse (down at a standstill) and leaving it (up).
+    out.shift = this.shift;
     return out;
+  }
+  requestShift(direction: 1 | -1) { this.shift = direction; }
+  /** Drops anything held or queued, so a new session does not start with input left over from the menus. */
+  reset() {
+    this.down.clear(); this.pressed.length = 0; this.actions.length = 0;
+    this.steer = this.throttle = this.brake = 0; this.shift = 0; this.deploy = 2;
+    for (const k of Object.keys(this.touch) as (keyof Controls['touch'])[]) this.touch[k] = false;
   }
   /** A gear change request is consumed by exactly one simulation tick. */
   consumeShift() { this.shift = 0; }

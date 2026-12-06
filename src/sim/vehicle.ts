@@ -95,7 +95,8 @@ export class Vehicle {
     const v = dot(this.vel, this.forward), n = this.p.gears.length;
     if (this.shiftTimer > 0) return;
     if (a.autoGears) {
-      if (this.gear === -1) { if (input.throttle < 0.05 && Math.abs(v) < 0.5) this.gear = 1; return; }
+      // Reverse stays selected until the driver asks for a forward gear.
+      if (this.gear === -1) { if (input.shift === 1 && Math.abs(v) < 1) this.gear = 1; return; }
       if (this.gear < n && this.rpm > 11500 && this.wheels[2].kappa < 0.1) { this.gear++; this.shiftTimer = 0.06; }
       else if (this.gear > 1 && this.rpmFor(Math.abs(v), this.gear - 1) < 10600) { this.gear--; this.shiftTimer = 0.06; }
       // Holding the brake at a standstill with a downshift request selects reverse.
@@ -180,6 +181,9 @@ export class Vehicle {
         excess = Math.max(excess, (w.kappa - 0.09) * 9, w.kappa > 0.015 ? (Math.hypot(w.kappa / PEAK_SLIP, w.alpha / PEAK_ANGLE) - 0.9) * 1.6 : 0);
       }
       throttle *= clamp(1 - excess, 0.08, 1);
+    } else if (assist.tc && this.gear === -1) {
+      const spin = Math.max(Math.abs(this.wheels[2].kappa), Math.abs(this.wheels[3].kappa));
+      throttle *= clamp(1 - (spin - 0.12) * 6, 0.05, 1);
     }
     this.throttleOut = throttle;
     const omegaDrive = (this.wheels[2].omega + this.wheels[3].omega) / 2;
@@ -272,7 +276,9 @@ export class Vehicle {
       }
       wh.spinAngle = (wh.spinAngle + wh.omega * h) % (Math.PI * 2);
 
-      const roll = -(p.crr + surf.crr) * wh.load * clamp(vx / 0.5, -1, 1);
+      // Gravel drags hardest on a moving car; from rest it can still be crawled out of.
+      const drag = wh.surface === 'gravel' ? surf.crr * (0.35 + 0.65 * Math.min(1, speed / 15)) : surf.crr;
+      const roll = -(p.crr + drag) * wh.load * clamp(vx / 0.5, -1, 1);
       if (wh.load > 0) apply(add(scale(wf, fx + roll), scale(wl, fy)), contacts[i]);
 
       // Heat and wear from sliding energy.
