@@ -1,0 +1,19 @@
+{
+  "name": "apex-grand-prix",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Browser-based open-wheel racing simulator with career and multiplayer.",
+  "engines": { "node": ">=22.18" },
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "start": "node tools/build.mjs && node src/server/server.ts",
+    "test": "node --test test/*.test.ts",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "esbuild": "^0.28.0",
+    "typescript": "^7.0.2"
+  }
+}
